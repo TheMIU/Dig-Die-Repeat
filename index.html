@@ -47,7 +47,7 @@ function tank(level=1){
  for(let dx of twin?[-10,10]:[0])at(dx,0,twin?.85:1,0,()=>{
    let w=twin?10:13
    box(-5,-23,10,10,2,'#d6efff',2)
-   box(-8,-25,16,5,2,level===4?yellow:'#ee6049',2)
+   box(-8,-25,16,5,2,level===4?yellow:'#8faec5',2)
    box(-w,-17,2*w,38,9,grad(-17,38,'#95ffff',level===4?'#ab64ff':'#04caff','#2361bc'),3)
    box(-w,11,2*w,6,2,level===2?'#c5dbeb':ink)
    line([-w+4,-9,-w+4,-4],2,white)
@@ -103,99 +103,134 @@ const names=['Wooden Stick','Pickaxe','Jackhammer','Power Drill','Drill Rover','
 let data={money:0,best:0,lv:[0,0,0],mute:false}
 try{Object.assign(data,JSON.parse(localStorage.ddr1||'{}'))}catch{}
 function save(){try{localStorage.ddr1=JSON.stringify(data)}catch{}}
-let deathTime=0,seed=0,low=false
-let mode='home',t=0,time=0,cam=0,x=216,y=0,oxygen=1,burst=0,combo=0,loot=0,items=[],trail=[],dust=[],labels=[],next=0,goal=216,held=false,key=0,stage=0,msg='',until=0,dev=false,ac,shake=0,oldBest=0
-const tier=()=>floor(data.lv[0]/5),depth=()=>floor(y/35),income=()=>1+data.lv[2]*.3,earn=()=>floor(depth()*income())+loot,cost=i=>floor([8,12,15][i]*1.19**data.lv[i]),cap=i=>data.lv[i]>=[25,15,15][i]
+let deathTime=0,seed=0,low=false,airPulse=0,gemPop=0
+const gemFlights=[],gemTarget={x:346,y:58},flightDuration=.44
+let mode='home',t=0,time=0,cam=0,x=216,y=0,oxygen=1,burst=0,diamonds=0,diamondCash=0,loot=0,items=[],trail=[],dust=[],labels=[],next=0,goal=216,held=false,key=0,stage=0,msg='',until=0,dev=false,ac,shake=0,oldBest=0
+const tier=()=>floor(data.lv[0]/5),depth=()=>floor(y/35),income=()=>1+data.lv[2]*.3,cashSoFar=()=>floor(depth()*income())+loot,earn=()=>cashSoFar()+diamondCash,cost=i=>floor([8,12,15][i]*1.19**data.lv[i]),cap=i=>data.lv[i]>=[25,15,15][i]
 function tone(freq,length=.09,type='sine',vol=.055){if(!ac||data.mute)return;let o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=freq;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+length);o.start();o.stop(ac.currentTime+length)}
 function announce(s,d=1.4){msg=s;until=t+d}
 function buy(i){if(cap(i))return;if(data.money<cost(i)){announce('$'+(cost(i)-data.money)+' MORE NEEDED',.8);tone(110);return}
  data.money-=cost(i);data.lv[i]++;save();tone(550);setTimeout(()=>tone(880),90)
  if(i===1)announce(airGear[airTier()]+'  '+capacity().toFixed(1)+'s')
  if(!i&&data.lv[0]%5===0){announce(names[tier()].toUpperCase()+'!',1.7);spray(216,-50,yellow,60);shake=6;setTimeout(()=>tone(1320,.5),220)}}
-function home(){mode='home';cam=y=0;x=goal=216;trail=[];dust=[];labels=[];until=0;stage=0;held=false;key=0}
-function start(){home();mode='play';oldBest=data.best;lavaDeath=rockDeath=false;fallSpeed=0;falling=false;deathTime=0;low=false;seed=floor(Math.random()*100000);makeCaves();oxygen=1;next=120;items=[];nextLava=11;time=loot=combo=burst=cooldown=0;tone(360);announce('DRAG TO STEER',1.9)}
+function home(){gemFlights.length=0;pan=0;mode='home';cam=y=0;x=goal=216;trail=[];dust=[];labels=[];until=0;stage=0;held=false;key=0}
+function start(){home();mode='play';oldBest=data.best;lavaDeath=rockDeath=false;fallSpeed=0;falling=false;deathTime=0;low=false;airPulse=gemPop=0;seed=floor(Math.random()*100000);makeCaves();oxygen=1;next=120;items=[];nextLava=11;time=loot=diamonds=diamondCash=burst=cooldown=0;tone(360);announce('DRAG TO STEER',1.9)}
 let lavaDeath=false,rockDeath=false,falling=false,fallSpeed=0,caves=[]
-let boostRow=63
+const leftWall=-W,rightWall=2*W
+let boostRow=63,pan=0
 function makeCaves(){
  boostRow=[25,44,63,80,105,128,155][floor(rand(seed+87)*7)]
  caves=[]
- for(let i=0,top=315;top<16900;i++,top+=1050+floor(rand(seed+i)*300)){
-   const mid=i?120+rand(seed+301+i)*192:180
-   caves.push({mid,top,bottom:top+200+floor(rand(seed+700+i)*90),half:111})
+ // Each cavern is a polygon between two sampled edges, shared by art and physics.
+ for(let lane of [0,-1,1]){
+  let base=seed+1801*(lane+1)
+  for(let i=0,top=lane?405+floor(rand(base)*340):315;top<16900;i++,top+=1080+floor(rand(base+i)*360)){
+   let q=base+301+i*71,kind=(i+lane+4)%4
+   let half=[147,112,155,96][kind]+rand(q)*18
+   let h=[211,305,180,330][kind]+rand(q+1)*38
+   let mid=!lane&&!i?201:216+lane*W+(rand(q+2)-.5)*(W-2*half-20)
+   let roof=[],floorLine=[],points=[],count=24
+   for(let j=0;j<=count;j++){
+     let u=j/count,z=2*u-1,arch=Math.sqrt(max(0,1-z*z))
+     let shape=[1,.5+.5*u,.88+.21*cos(u*pi*4),1-.38*u][kind]
+     let center=.5+[.045*sin(2*pi*u),-.23*z,.1*z,.16*sin(2*pi*u)][kind]
+     let thick=arch*shape*.49
+     let hi=clamp(center-thick+arch*(rand(q+3+j)-.5)*.1,0,1)
+     // A continuous rounded landing edge, also used by caveAt.
+     let lo=.5+[0,-.23,.1,0][kind]*z+[.49,.4,.44,.46][kind]*arch
+     roof.push(hi*h);floorLine.push(lo*h);points.push(z*half,hi*h)
+   }
+   for(let j=count;j>=0;j--)points.push((j/count*2-1)*half,floorLine[j])
+   caves.push({lane,mid,top,bottom:top+h,half,roof,floorLine,points})
+  }
+ }
+}
+function caveAt(px,py){
+ for(let v of caves){
+   if(py<v.top||py>=v.bottom||abs(px-v.mid)>=v.half)continue
+   let u=((px-v.mid)/v.half+1)*.5*(v.roof.length-1),j=floor(u),f=u-j
+   let edge=a=>v.top+a[j]*(1-f)+a[j+1]*f
+   if(py>=edge(v.roof)&&py<edge(v.floorLine))return v
  }
 }
 function caveArt(v){
  let h=v.bottom-v.top,w=v.half
  at(v.mid,v.top,1,0,()=>{
-  box(-w,0,2*w,h,32,grad(0,h,'#26192e','#30294b','#544163'),6,'#22172a')
-  for(let side of [-1,1])for(let j=0;j<8;j++){
-    let a=side*(w-2),b=29+j*(h-56)/7,edge=a-side*(6+rand(v.top+j+side)*12)
-    poly([a,b-20,edge,b-8,edge+side*3,b+8,a,b+23],'#24192e')
-    line([a,b-19,edge,b-8],2,'#53405d')
+  poly(v.points,grad(0,h,'#160f21','#282041','#524369'),7,'#291729')
+  c.save();c.clip()
+  poly(v.points,null,14,'#100e232e')
+  for(let j=1;j<24;j++){
+    let a=(j/12-1)*w,b=v.roof[j]
+    if(j%3!==0)poly([a-12,b-18,a+4,b+6+rand(j+v.top)*21,a+11,b-14],'#17122c')
+    oval(a,rand(j+v.mid)*h+sin(t+j)*4,1.4,1.4,'#b1eeff99')
   }
-  for(let i=0;i<11;i++){
-    let a=-88+i*17,b=9+rand(v.top+i)*25
-    poly([a-10,0,a,b,a+12,0],'#20182c')
-    poly([a-9,h,a,h-b*.65,a+10,h],'#30213e')
-    oval(a,47+rand(i)*110+sin(t+i)*6,1.6,1.6,'#b1eeff99')
-  }
-  for(let i=0;i<2;i++)line([-13,74+i*15,0,82+i*15,13,74+i*15],4,'#9ffaffaa')
-  if(falling&&y>=v.top&&y<v.bottom)for(let j=0;j<8;j++){
-    let a=j%2?83:-83,b=18+((j*43+t*320)%(h-50))
+  for(let i=0;i<2;i++)line([-13,h*.46+i*14,0,h*.46+8+i*14,13,h*.46+i*14],4,'#9ffaffaa')
+  if(falling&&caveAt(x,y)===v)for(let j=0;j<8;j++){
+    let a=(j%2?1:-1)*w*.57,b=((j*43+t*320)%h)
     line([a,b,a,b+20],2,'#b1f7ff77')
   }
+  c.restore()
  })
 }
 const failure=()=>rockDeath?(tier()===1?'PICKAXE BROKE':'TOOL BROKE'):lavaDeath?'HIT LAVA':'OUT OF OXYGEN'
 function finish(lavaHit=false,rockHit=false){
+ if(mode!=='play')return
  rockDeath=rockHit;falling=false
  lavaDeath=lavaHit
  mode=depth()>=500?'end':'dying'
- if(mode==='dying'){if(!lavaDeath&&!rockDeath)oxygen=0;burst=combo=0;labels=[];key=0;goal=x}
+ if(mode==='dying'){if(!lavaDeath&&!rockDeath)oxygen=0;burst=0;labels=[];key=0;goal=x}
  data.money+=earn();data.best=max(oldBest,depth());save();tone(depth()>=500?960:145,.55,'triangle',.14);until=0;held=false}
 function spray(a,b,col,n){for(let i=0;i<n&&dust.length<120;i++)dust.push({x:a,y:b,v:(Math.random()-.5)*360,w:-100-Math.random()*290,col,r:2+Math.random()*5,l:.35+Math.random()*.33})}
-// Boosts share a cooldown. Neither pickups nor combos can extend an active boost.
+// Only lightning pickups grant a speed boost.
 let cooldown=0, nextLava=11
 const capacity=()=>11+data.lv[1]*2.1
 function boost(){
- burst=1.15;cooldown=5;combo=0;shake=3;tone(1120)
+ burst=1.15;cooldown=5;shake=3;tone(1120)
 }
 function spawn(){
  while(next<y+900){let i=(next-120)/100,a=216+sin(i*.68)*128
  let k=i===boostRow?5:i%29===8?4:i%19===12?6:i%11===7?7:i%4
  let gemRow=k<4||k===7
- let row=items.length
- // Preserve a safe route for oxygen and hazards. Scatter treasure between them.
- let drop={x:a,y:next,k}
- items.push(drop)
- // Leave room to react after landing and between lethal hazards.
- let clear=i!==1&&caves.some(v=>next>=v.top-120&&next<v.bottom+285)
- if(i===nextLava){
-   let zone=next>=10500?3:next>=5250?2:next>=1750?1:0
-   if(!clear){
-   let side=a>216?-1:1
-   let lx=abs(a-216)>107?216:216+side*(116+rand(i)*30)
-   items.push({x:lx,y:next,k:9,zone})
+ let lavaRow=i===nextLava,zone=next>=10500?3:next>=5250?2:next>=1750?1:0
+ if(lavaRow)nextLava+=[7,6,5,4][zone]
+ for(let lane of [0,-1,1]){
+   let offset=lane*W,center=216+offset,q=seed+127*i+lane*7907
+   let target=lane?center+sin(i*.68+lane*2)*128:a
+   let clear=i!==1&&caves.some(v=>v.lane===lane&&next>=v.top-120&&next<v.bottom+285)
+   // At higher speeds leave more space to steer, including on the side routes.
+   let rockRate=[1,1,.65,.45][zone],lavaRate=[1,1,.65,.4][zone]
+   if(!clear&&lavaRow&&rand(q+3101)<lavaRate){
+     let side=target>center?-1:1
+     let lx=abs(target-center)>107?center:center+side*(116+rand(i)*30)
+     items.push({x:lx,y:next,k:9,zone})
+   }else if(!clear&&!lavaRow&&rand(q+2203)<rockRate&&i%3===1&&i+1!==nextLava&&!items.some(p=>p.k===9&&abs(p.x-center)<216&&next-p.y<150)){
+     items.push({x:offset+(target>center?82:350),y:next+18,k:8})
    }
-   nextLava+=[7,6,5,4][zone]
- }else if(!clear&&i%3===1&&i+1!==nextLava&&!items.some(p=>p.k===9&&next-p.y<150))
-   items.push({x:a>216?82:350,y:next+18,k:8})
- if(gemRow&&caves.some(v=>next>v.top-25&&next<v.bottom+25)){items.splice(row,1)}else if(gemRow){
-   if(i>0)items.splice(row,1)
-   let count=(i>0?1:0)+(rand(seed+i*9)<.38?1:0)
-   for(let j=0;j<count;j++){
-     for(let attempt=0;attempt<15;attempt++){
-       let q=seed+i*127+j*31+attempt*2
-       let gx=30+rand(q)*372,gy=next+rand(q+1)*55-27
-       if(items.some(p=>Math.hypot(p.x-gx,p.y-gy)<(p.k===9?86:p.k===8?63:51)))continue
-       items.push({x:gx,y:gy,k:j?floor(rand(q+47)*4):k});break
-     }
+   // Close off permanent safe tracks along the walls and between regions.
+   if(lane&&!clear&&i>4&&i%6===2&&rand(q+4111)<rockRate){
+     let edge=rand(q+89)<.5?center+lane*181:center-lane*181
+     if(!items.some(p=>p.k>=8&&abs(p.x-edge)<100&&abs(p.y-next)<110))
+       items.push({x:edge,y:next,k:8})
    }
+   if(!gemRow){
+     if(k!==5||!lane)items.push({x:target,y:next,k})
+     continue
+   }
+   // Keep the first reward visible. Later rows can contain at most one gem per screen.
+   if(!i&&!lane){items.push({x:216,y:next,k:0});continue}
+   if(rand(q)>.39)continue
+   let gx=offset+39+rand(q+1)*(W-78),gy=next+rand(q+2)*44-22
+   if(caveAt(gx,gy)||items.some(p=>Math.hypot(p.x-gx,p.y-gy)<(p.k===9?95:74)))continue
+   items.push({x:gx,y:gy,k})
  }
  next+=100}}
 function update(dt){
  if(mode==='pause')return
  t+=dt;shake=max(0,shake-dt*25)
+ while(gemFlights.length&&t>=gemFlights[0].end){
+   gemFlights.shift()
+   gemPop=t+.24
+ }
  for(let p of dust){p.x+=p.v*dt;p.y+=p.w*dt;p.w+=800*dt;p.l-=dt}
  dust=dust.filter(p=>p.l>0);labels=labels.filter(p=>p.end>t)
  if(mode==='dying'){
@@ -209,23 +244,24 @@ function update(dt){
  time+=dt;cooldown=max(0,cooldown-dt);burst=max(0,burst-dt)
  // The same step limits touch and keyboard motion, including boosts and falls.
  let digSpeed=speed*(burst?1.45:1)/[1,1.12,1.24,1.36][stage]
- let cave=caves.find(v=>y>=v.top&&y<v.bottom&&abs(x-v.mid)<=v.half-r)
+ let cave=caveAt(x,y)
  if(cave){
-   if(!falling){tone(710,.12);fallSpeed=digSpeed}
+   if(!falling)fallSpeed=digSpeed
    fallSpeed=min(digSpeed+410,fallSpeed+1550*dt)
  }else fallSpeed=0
- let step=cave?min(cave.bottom-y,fallSpeed*dt):digSpeed*dt
- if(key)goal=clamp(x+key*step,r,W-r)
- x=clamp(x+clamp(goal-x,-step,step),r,W-r)
- if(cave)x=clamp(x,cave.mid-cave.half+r,cave.mid+cave.half-r)
+ let step=(cave?fallSpeed:digSpeed)*dt
+ if(key)goal=clamp(x+key*step,leftWall+r,rightWall-r)
+ x=clamp(x+clamp(goal-x,-step,step),leftWall+r,rightWall-r)
  y=min(17500,y+step)
- falling=!!cave&&y<cave.bottom
+ falling=!!caveAt(x,y)
+ if(falling&&!cave){tone(710,.12);fallSpeed=digSpeed}
+ pan=clamp(pan+clamp(x-W/2-pan,-step,step),leftWall,rightWall-W)
  if(cave&&!falling){shake=4;spray(x,y,colors[stage][2],14);tone(95,.13,'triangle')}
  cam=y+min(time*75,72);spawn()
  oxygen-=dt/capacity()
  if(!falling&&(!trail.length||y-trail.at(-1).y>5||abs(x-trail.at(-1).x)>6))trail.push({x,y,r:r+Math.random()*3})
  while(trail.length&&trail[0].y<y-550)trail.shift()
- if(!falling&&floor(time*13)!==floor((time-dt)*13)){spray(x+(n<4?19:0),y-2,colors[stage][2],3);if(floor(time*13)%3===0)tone(85+n*10,.06,'triangle',.07)}
+ if(!falling&&!caveAt(x+(n<4?19:0),y-2)&&floor(time*13)!==floor((time-dt)*13)){spray(x+(n<4?19:0),y-2,colors[stage][2],3);if(floor(time*13)%3===0)tone(85+n*10,.06,'triangle',.07)}
  if(stage<3&&depth()>=threshold[stage+1]){stage++;announce(layers[stage].toUpperCase());tone(990,.25)}
  // y is the cutting edge. Use the tool's actual footprint, including the side saws.
  for(let p of items){
@@ -239,6 +275,7 @@ function update(dt){
    else contact ||= touches(0,-11,10)||touches(21,-10,11)
    if(contact){
      if(p.k===8){
+       p.cracked=true
        tone(190,.14,'square');spray(x,y,'#c8eaff',17);spray(x,y,'#ff9c32',13)
        finish(false,true);return
      }
@@ -252,22 +289,35 @@ function update(dt){
  if(distance>r+(p.k<4||p.k===7?13:18))continue
  p.hit=true;let k=p.k,s='',col=yellow
  if(k===4){oxygen=min(1,oxygen+1/capacity());s='+1s O2';col='#86ff50';tone(980)}
- else if(k===5){if(!cooldown){boost();s='BOOST!'}else{loot+=5;s='+$5'}}
- else{let value=floor([3,6,2,4,0,0,24,9][k]*income()*(stage+1));loot+=value;s='+$'+value;tone(550+combo*90,.16)
- if(++combo===5){combo=0;let bonus=floor(5*income());loot+=bonus;s='+$'+(value+bonus);announce('GEM BONUS!',.7)}}
- spray(p.x,p.y,col,12);labels.push({x:p.x,y:p.y,s,col,end:t+.85})}
+ else if(k===5){if(!cooldown){boost();s='BOOST!'}else{loot+=5;s='BONUS!'}}
+ else if(k===6){
+   let value=floor(24*income()*(stage+1));loot+=value;s='TREASURE!';tone(700,.16)
+ }else{
+   diamonds++
+   gemFlights.push({x:p.x-pan,y:325+p.y-cam,kind:k===7?1:k,end:t+flightDuration})
+   diamondCash+=floor([3,6,2,4,0,0,0,9][k]*income()*(stage+1))
+   col='#8ffaff';tone(820,.16)
+ }
+ spray(p.x,p.y,col,12);if(s)labels.push({x:p.x,y:p.y,s,col,end:t+.85})}
  items=items.filter(p=>!p.hit&&p.y>y-200)
  if(oxygen<=0||depth()>=500)finish()
- else if(oxygen<.22&&!low){low=true;tone(430,.23,'triangle',.1)}
+ else if(oxygen<.22){
+   if(!low){low=true;airPulse=0}
+   airPulse-=dt
+   if(airPulse<=0){
+     airPulse=oxygen<.1?.54:.9
+     tone(oxygen<.1?620:490,.14,'sine',.085)
+   }
+ }else{low=false;airPulse=0}
 }
 function terrain(lo,hi){
  for(let j=0;j<4;j++){let a=max(lo,threshold[j]*35),b=min(hi,(threshold[j+1]||550)*35);if(a>=b)continue
- let [f,d,h]=colors[j];box(-10,a,452,b-a+1,0,f)
- for(let i=floor(a/52);i<=b/52;i++){for(let k=0;k<10;k++){let q=i*10+k,u=k*47+rand(q)*28-10,v=i*52+rand(q+8)*37
+ let [f,d,h]=colors[j];box(pan-12,a,W+24,b-a+1,0,f)
+ for(let i=floor(a/52);i<=b/52;i++){for(let k=floor(pan/47)-1;k<=floor(pan/47)+11;k++){let q=i*40+k,u=k*47+rand(q)*28-10,v=i*52+rand(q+8)*37
  if(v<16)continue
  at(u,v,.45+rand(q+7)*.85,rand(q)*3,()=>{poly([-14,1,-6,-8,7,-7,13,2,6,7,-9,6],d);line([-10,5,4,7],2,h);oval(18,13,3,2,d);oval(14,17,2,1,h)})}}
  }
- if(lo<60){for(let i=-1;i<26;i++){let a=i*19,h=16+rand(i)*19;box(a,-6,24,h+10,9,'#612d27');box(a,-8,24,h,9,'#e18a42');box(a,-9,24,h*.58,8,'#459b26');box(a,-11,24,11+h*.16,6,'#93df21');line([a+4,-9,a+20,-9],4,'#d5ff49')}}
+ if(lo<60){for(let i=floor(pan/19)-2;i<floor(pan/19)+26;i++){let a=i*19,h=16+rand(i)*19;box(a,-6,24,h+10,9,'#612d27');box(a,-8,24,h,9,'#e18a42');box(a,-9,24,h*.58,8,'#459b26');box(a,-11,24,11+h*.16,6,'#93df21');line([a+4,-9,a+20,-9],4,'#d5ff49')}}
 }
 function lava(p){
  let size=1+p.zone*.09
@@ -287,37 +337,48 @@ function lava(p){
    if(p.y-y>80&&p.y-y<385)txt('!',0,-46+sin(t*7)*2,23,'#ffdc30',5)
  })
 }
-function item(k){if(k<4||k===7){at(0,0,.74,0,()=>{gem(k===7?1:k);shine(-10,-12,.75+sin(t*5)*.34)})}
+function item(k,cracked=false){if(k<4||k===7){at(0,0,.74,0,()=>{gem(k===7?1:k);shine(-10,-12,.75+sin(t*5)*.34)})}
  else if(k===4)tank()
  else if(k===5)bolt()
  else if(k===6){box(-20,-15,40,31,6,'#c04b21',4);box(-20,-4,40,7,1,yellow,2);box(-5,-6,10,12,2,yellow,2)}
- else{poly([-32,5,-22,-20,5,-29,28,-13,33,10,12,24,-20,19],'#484252',4);poly([-29,4,-21,-18,4,-26,25,-12,4,-7,-13,-11],'#918a9e');line([6,-24,-3,-8,9,1,3,12],4,ink)}}
+ else{poly([-32,5,-22,-20,5,-29,28,-13,33,10,12,24,-20,19],'#484252',4);poly([-29,4,-21,-18,4,-26,25,-12,4,-7,-13,-11],'#918a9e');if(cracked){
+   line([6,-24,-3,-8,9,1,3,19],4,ink)
+   line([-3,-8,-14,1,-24,0],3,ink)
+ }}}
 const atSurface=()=>['home','settings','reset'].includes(mode)
 function world(){
  let n=tier(),base=325-cam
- at(0,base,1,0,()=>{
- if(base>-10)surface()
+ at(-pan,base,1,0,()=>{
+ if(base>-10){
+  if(pan<0)at(-W,0,1,0,surface)
+  if(pan>0)at(W,0,1,0,surface)
+  surface()
+ }
  terrain(max(0,-base-10),H-base+20)
  if(atSurface()){
  for(let [u,v,k] of [[48,88,0],[387,132,1],[56,169,2],[367,53,3],[13,235,8]])at(u,v,1.06,.22*sin(u),()=>item(k))
  }else{
- for(let v of caves)if(v.top<y+600&&v.bottom>y-340)caveArt(v)
- for(let p of items)if(p.k<8&&p.y-y<600)at(p.x,p.y,1,0,()=>item(p.k))
  for(let col of ['#713022','#401f27','#301b29']){let d=col==='#713022'?9:col==='#401f27'?4:0;for(let p of trail){
    // Anchor the lower rim just behind the blade, independent of tunnel width.
    let height=n===5?31:25
    oval(p.x,p.y-height-13,p.r+d,height+d,col)
  }}
- for(let p of items)if(p.k>=8&&p.y-y<600)at(p.x,p.y,1,0,()=>{
+ // Draw cavities over the full tunnel footprint, including its rounded ends.
+ for(let v of caves)if(v.top<y+600&&v.bottom>y-340&&abs(v.mid-pan-W/2)<W/2+v.half+10)caveArt(v)
+ for(let p of items)if(p.k<8&&p.y-y<600&&abs(p.x-pan-W/2)<260)at(p.x,p.y,1,0,()=>item(p.k))
+ for(let p of items)if(p.k>=8&&p.y-y<600&&abs(p.x-pan-W/2)<280)at(p.x,p.y,1,0,()=>{
    if(p.k===9)lava(p)
-   else{item(8);line([-9,-7,8,10],5,'#ff704f');line([8,-7,-9,10],5,'#ff704f')}
+   else{
+     item(8,p.cracked)
+     if(!p.cracked&&p.y>y+65)txt('!',0,-42,19,'#ff8856',4)
+   }
  })
- if(mode==='play'&&!falling){
+ if(mode==='play'&&!falling&&!caveAt(x+(n<4?20:0),y-3)){
    let tip=x+(n<4?20:0)
    oval(tip,y-3,11+sin(t*27)*3,3,'#ffcc5566')
    shine(tip,y+(n===5?6:1),.58+.15*sin(t*31))
  }
- if(oldBest&&abs(oldBest*35-y)<530){let v=oldBest*35;c.setLineDash([8,10]);line([0,v,W,v],3,yellow);c.setLineDash([]);txt('BEST '+oldBest+'m',12,v-15,15,yellow,3,'left')}
+ if(oldBest&&abs(oldBest*35-y)<530){let v=oldBest*35;c.setLineDash([8,10]);line([pan,v,pan+W,v],3,yellow);c.setLineDash([]);txt('BEST '+oldBest+'m',pan+12,v-15,15,yellow,3,'left')}
  }
  let scale=atSurface()?(n>=4?1.36:1.68):(n>=4?.7:.8)
  if(atSurface())oval(216,-10,74,9,'#42202066')
@@ -346,16 +407,48 @@ function world(){
      if(age>0&&age<.7)oval(x+9+sin(age*6)*8,y-31-age*73,4-age*4,4-age*4,'#a0faff55',1,white)
    }
  }else at(x,y-(atSurface()?(n>=4?87:70):(n>=4?46:31))+sin(t*(atSurface()?4:25))*2,scale,atSurface()?0:clamp((goal-x)/480,-.27,.27),()=>miner(n,mode==='play'&&!falling,mode==='end'))
- for(let p of dust)box(p.x,p.y,p.r,p.r,1,p.col)
- for(let p of labels)txt(p.s,p.x,p.y-68-(t+.85-p.end)*110,20,p.col)
+ for(let p of dust)if(atSurface()||!caveAt(p.x,p.y))box(p.x,p.y,p.r,p.r,1,p.col)
+ for(let p of labels){
+   let py=p.y-68-(t+.85-p.end)*110
+   txt(p.s,p.x,py,20,p.col)
+ }
  })
+}
+function runHud(){
+ const warning=low&&mode==='play'
+ const pulse=warning?Math.exp(-5*max(0,(oxygen<.1?.54:.9)-airPulse)):0
+ const fill=clamp(oxygen,0,1)*180
+ if(warning)box(93,15,208,49,24,'rgba(255,55,33,'+(.15+.46*pulse)+')')
+ box(99,21,196,38,19,'#14213b',3,warning?'#ff6649':ink)
+ if(fill>0)box(107,27,fill,26,13,warning?grad(27,26,'#ffb645','#fb362c'):grad(27,26,'#75f7ff','#00b5f4','#057cdc'))
+ if(warning)box(102,24,190,32,16,'rgba(255,71,39,'+(.08+.4*pulse)+')',2,'rgba(255,235,197,'+pulse+')')
+ at(98,40,.97+pulse*.06,0,()=>tank(airTier()||1))
+ txt('O₂  '+max(0,oxygen*capacity()).toFixed(1)+'s',197,40,18,white,3)
+ // Compact right-hand readouts above the depth rail.
+ box(330,17,87,56,13,'rgba(25,52,80,.34)')
+ line([346,24,346,37,341,32],3,yellow);line([346,37,351,32],3,yellow)
+ txt(depth()+'m',408,31,16,white,1.6,'right')
+ let pop=sin(pi*clamp((gemPop-t)/.24,0,1))
+ at(gemTarget.x,gemTarget.y,.53+.16*pop,0,()=>gem(0))
+ if(pop>0)shine(gemTarget.x+8,gemTarget.y-7,.65*pop)
+ txt(String(diamonds-gemFlights.length),408,58,16+pop*2,'#98f8ff',1.6,'right')
+ // Keep pickup arcs in screen coordinates as the mine scrolls.
+ for(let g of gemFlights){
+   let u=clamp(1-(g.end-t)/flightDuration,0,1)
+   let q=u*u*(3-2*u),arc=4*u*(1-u)
+   let gx=g.x+(gemTarget.x-g.x)*q-25*arc
+   let gy=g.y+(gemTarget.y-g.y)*q-42*arc
+   at(gx,gy,.74-.21*q+.16*arc,.19*arc,()=>{
+     gem(g.kind);shine(-10,-11,.8*arc)
+   })
+ }
 }
 function hud(){
  panel(15,17,46,44,12,blue)
  if(atSurface()){for(let i=0;i<8;i++)at(38,39,1,i*pi/4,()=>box(-3,-15,6,9,1,white));oval(38,39,11,11,white);oval(38,39,5,5,'#167dcb')}
  else if(mode==='pause')txt('▶',38,40,22);else for(let a of [31,41])box(a,29,5,20,2,white)
- box(130,19,172,42,21,'#192138d9',3,ink);at(149,39,1.14,0,coin);txt('$'+(mode==='play'||mode==='pause'||mode==='dying'?earn():data.money),229,41,23)
  if(atSurface()){
+ box(130,19,172,42,21,'#192138d9',3,ink);at(149,39,1.14,0,coin);txt('$'+data.money,229,41,23)
  txt('BEST',381,25,14,yellow,3);txt(data.best+'m',381,48,21)
  let bob=sin(t*4)*3
  txt('TAP TO DIG',216,419+bob,42,ink,9);txt('TAP TO DIG',216,414+bob,42,grad(394+bob,43,'#fff99c','#ffdb24','#ff980b'),7)
@@ -377,18 +470,12 @@ function hud(){
  txt(cap(i)?'MAX':'$'+cost(i),a+66,721,21)
  }
  }else{
- txt(depth()+'m',376,41,23)
- box(66,76,300,28,14,ink);box(69,79,max(0,294*oxygen),22,11,oxygen>.22?'#20caff':'#ff493a')
- at(68,90,.8,0,()=>tank(airTier()||1))
- txt('O₂   '+max(0,oxygen*capacity()).toFixed(1)+'s',216,90,16,white,3)
- if(mode==='play'&&oxygen<.22)txt('LOW OXYGEN',216,151,18+sin(t*9),'#ff8060')
- for(let j=0;j<5;j++)at(164+j*26,120,.48,0,()=>j<combo?gem(0):oval(0,0,13,13,"#624457",3,white))
+ runHud()
  let d=depth()/500;box(410,159,8,490,4,'#241932ac');box(410,159,8,490*d,4,yellow);for(let m of threshold.slice(1))box(405,157+490*m/500,18,4,2,white,1.5)
  line([414,649,414,677],5,ink);line([414,649,414,677],2,white)
  box(391,650,23,16,2,white,2)
  for(let i=0;i<4;i++)for(let j=0;j<3;j++)if((i+j)%2===0)box(392+i*5.3,651+j*4.7,5.4,4.8,0,ink)
  oval(414,159+490*d,6,6,white,2)
- if(falling&&!atSurface())txt('FREE FALL',216,151,19,'#8dfaff')
  }
  if(t<until)txt(msg,216,atSurface()?134:180,22,yellow)
 }
@@ -409,14 +496,27 @@ function overlay(){
  txt(end?(depth()>=500?'CORE REACHED!':failure()):mode==='pause'?'PAUSED':'SETTINGS',216,227,29,end&&depth()<500?'#ff785d':yellow)
  if(end&&depth()<500)txt(rockDeath?'HIT A ROCK':'YOU DIED',216,259,16,white,3)
  if(end&&depth()>oldBest)txt('NEW BEST!',216,330,14,yellow,2)
- if(end){txt(depth()+' m',216,294,46);txt('Depth     +$'+(earn()-loot),216,355,20);txt('Treasure     +$'+loot,216,390,20);txt('+$'+earn(),216,439,32,yellow)}
+ if(end){
+   txt(depth()+' m',216,294,46)
+   function payoutRow(label,value,py,color=white){
+     txt(label,103,py,17,color,3,'left')
+     txt('+$'+value,351,py,18,color,3,'right')
+   }
+   payoutRow('Depth',cashSoFar()-loot,354)
+   payoutRow('Treasure',loot,381)
+   box(66,397,300,36,10,'#103455',2,'#4284a9')
+   at(85,416,.7,0,()=>gem(0))
+   payoutRow(diamonds+(diamonds===1?' diamond':' diamonds'),diamondCash,415,'#8ffaff')
+   line([233,415,255,415,249,409],3,'#8ffaff');line([255,415,249,421],3,'#8ffaff')
+   txt('+$'+earn(),216,455,29,yellow)
+ }
  else{panel(85,284,262,49,12,blue);txt('SOUND  '+(data.mute?'OFF':'ON'),216,310,19);txt('Avoid rocks and lava!',216,362,19,'#ff9971')
  if(mode==='settings'){panel(85,397,262,46,12,red);txt('RESET DATA',216,421,19)}
- else{txt('5 gems give bonus cash',216,403,16);txt('O2 tanks add 1s  /  Goal 500m',216,439,16,yellow)}}
+ else{txt('Diamonds cash out after the run',216,403,16);txt('O2 tanks add 1s  /  Goal 500m',216,439,16,yellow)}}
  panel(70,478,292,58,14,green);txt(end?'UPGRADE':mode==='pause'?'RESUME':'BACK',216,509,25)
 }
 function render(){c.lineJoin=c.lineCap='round';c.fillStyle='#382033';c.fillRect(0,0,W,H);if(mode==='dying'){
- let zoom=1+1.15*min(1,deathTime*3),px=clamp(x,W/(2*zoom),W-W/(2*zoom)),py=325+y-cam-30
+ let zoom=1+1.15*min(1,deathTime*3),px=clamp(x-pan,W/(2*zoom),W-W/(2*zoom)),py=325+y-cam-30
  c.save();c.translate(W/2,py);c.scale(zoom,zoom);c.translate(-px,-py);world();c.restore()
  let vignette=c.createRadialGradient(W/2,py,65,W/2,py,325)
  vignette.addColorStop(0,'#20031b00');vignette.addColorStop(1,'#350518db');box(0,0,W,H,0,vignette)
@@ -442,7 +542,7 @@ function audio(){try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume
 window.addEventListener('pointerdown',audio,true)
 let anchor,origin
 canvas.onpointerdown=e=>{if(mode!=='play')return;canvas.setPointerCapture(e.pointerId);held=true;anchor=e.clientX;origin=x}
-canvas.onpointermove=e=>{if(held)goal=clamp(origin+(e.clientX-anchor)*W/canvas.clientWidth*1.45,0,W)}
+canvas.onpointermove=e=>{if(held)goal=clamp(origin+(e.clientX-anchor)*W/canvas.clientWidth*1.45,leftWall,rightWall)}
 canvas.onpointerup=canvas.onpointercancel=()=>{held=false;goal=x}
 window.onkeydown=e=>{
  if(e.target.tagName==='BUTTON'&&['Enter',' '].includes(e.key))return
