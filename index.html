@@ -30,15 +30,17 @@ function gem(kind=0){
  let [a,b,d]=[['#96ffff','#04dbff','#1767dc'],['#ffb7ec','#ff3987','#b90e58'],['#fff57e','#ffbf06','#e97408'],['#acffaf','#18ee97','#06986e']][kind]
  poly([-19,-5,-10,-15,10,-15,19,-5,0,16],d,3);poly([-19,-5,-10,-15,10,-15,19,-5],a);poly([-10,-5,0,-15,10,-5,0,16],b);poly([-19,-5,-10,-5,0,16],a);line([-15,-5,15,-5],1.5,white);line([-9,-10,-5,-10],3,white)}
 function shine(x,y,s){at(x,y,s,0,()=>poly([0,-10,2,-2,8,0,2,2,0,10,-2,2,-8,0,-2,-2],white))}
+const pickEdge=[-31,-10,-22,-23,0,-30,24,-24,32,-10]
+const stickEnds=[0,27,1,-27]
 function tool(n){
  if(n<2){line([0,27,1,-27],12,ink);line([0,26,1,-26],6,'#c66d2e');line([-1,22,0,-25],2,'#ffcc72')
  if(!n)line([0,-9,9,-18],5,'#90502b')
- else{poly([-31,-10,-22,-23,0,-30,24,-24,32,-10,12,-16,-12,-16],grad(-30,20,white,'#6282a6'),3);box(-6,-31,12,17,3,yellow,2)}}
+ else{poly([...pickEdge,12,-16,-12,-16],grad(-30,20,white,'#6282a6'),3);box(-6,-31,12,17,3,yellow,2)}}
  else{box(-20,-23,40,8,4,'#50617b',3);box(-13,-20,26,30,5,grad(-20,30,...gold),3);for(let i=0;i<3;i++)box(-7,-14+i*6,14,3,1,ink)
  drill(0,10,n===2?7:16,28)}
 }
-function drill(x,y,w,h){at(x,y,1,0,()=>{poly([-w,0,w,0,0,h],grad(0,h,'#d6fcff','#47648b'),3);for(let i=0;i<4;i++){let u=(i+(falling?0:t*10)%1)/5;line([-w*(1-u),h*u+3,w*(1-u),h*u-1],3,'#40506a')}})}
-function saw(x,y,r){at(x,y,r/30,(falling?0:t*9),()=>{let p=[];for(let i=0;i<32;i++){let a=i*pi/16,k=i%2?24:32;p.push(k*cos(a),k*sin(a))}poly(p,'#e5fbff',2);oval(0,0,21,21,'#6983a0',2);oval(0,0,13,13,yellow,3);oval(0,0,5,5,ink)})}
+function drill(x,y,w,h){at(x,y,1,0,()=>{poly([-w,0,w,0,0,h],grad(0,h,'#d6fcff','#47648b'),3);for(let i=0;i<4;i++){let u=(i+(falling?0:t*15)%1)/5;line([-w*(1-u),h*u+3,w*(1-u),h*u-1],3,'#40506a')}})}
+function saw(x,y,r){at(x,y,r/30,(falling?0:t*14),()=>{let p=[];for(let i=0;i<32;i++){let a=i*pi/16,k=i%2?24:32;p.push(k*cos(a),k*sin(a))}poly(p,'#e5fbff',2);oval(0,0,21,21,'#6983a0',2);oval(0,0,13,13,yellow,3);oval(0,0,5,5,ink)})}
 const airGear=['HOLD BREATH','MINI TANK','STEEL TANK','TWIN TANKS','AIR PACK']
 const airTier=()=>Math.ceil(data.lv[1]/4)
 function tank(level=1){
@@ -54,39 +56,179 @@ function tank(level=1){
  })
  txt('O₂',0,2,14,white,3)
 }
-function miner(n,active=false,dead=false){
- let swing=active?sin(t*(n?19:10)):sin(t*3)*.14
- if(n>=4){if(n===5){saw(-42,25,32);saw(42,25,32);saw(0,39,34)}else drill(0,32,25,37)
- box(-41,-27,82,62,19,'#3d4c64',4);oval(0,-15,35,35,'#62dfff',5);at(0,-13,.56,0,()=>miner(0,false,dead))
- box(-44,6,88,29,9,grad(6,29,...gold),4);for(let i=-2;i<=2;i++)line([i*11-4,27,i*11+3,15],5,ink)
- for(let k of [-1,1])oval(k*36,12,7,7,'#fff992',3);return}
- if(airTier())at(-29,8,.72+airTier()*.08,-.12,()=>tank(airTier()))
- for(let k of [-1,1])box(k*12-11,20,22,16,6,'#593039',4)
- box(-22,-5,44,31,10,'#ff721d',4);box(-14,1,28,25,5,'#2481ce',3)
- for(let k of [-1,1]){line([k*11,-2,k*9,10],6,'#37bcff');oval(k*9,10,2,2,yellow)}
- oval(-4,-12,32,26,'#643429',4);box(-25,-29,54,38,16,dead?'#acc5dc':mode==='dying'?'#c0bdf3':'#ffb16b',3)
- oval(-25,-7,7,8,'#ff9b56',3)
- for(let x of [-6,16]){if(dead){line([x-5,-15,x+5,-5],4,ink);line([x-5,-5,x+5,-15],4,ink);continue}oval(x,-10,7,10,white);oval(x+1,-9,4,7,ink);oval(x+2,-12,1.6,2,white)}
- oval(-2,1,10,5,ink);oval(13,1,10,5,ink);oval(6,-3,7,5,'#ff8448')
- c.save();c.beginPath();c.rect(-40,-65,80,39);c.clip();oval(0,-27,33,27,grad(-54,40,...gold),4);c.restore();box(-5,-56,14,30,5,'#ffb00c',3);box(-37,-32,76,12,6,'#ffaf0c',4)
- line([-31,-29,31,-29],3,'#ffe765');oval(5,-34,13,13,'#52627b',3);oval(5,-34,9,9,'#fcffc0',2);oval(2,-37,4,4,white)
- if(mode==='dying'){
-   oval(6,4,5,dead?2:4+sin(t*18)*2,ink)
-   for(let k of [-1,1])oval(5+k*(dead?22:12),dead?19:10+sin(t*18)*2,9,9,'#ba622c',3)
+// All hand tools share a grip. Rotate the entire character around the hips
+// on takeoff, then pivot around the cutting edge while steering.
+const jumpLength=.76
+let jumping=0,steerAngle=0,toolSpin=0
+function miner(n,reach=0,dead=false,pilot=false){
+ const wild=n===0,modern=n>=3,skin=dead?'#a4bdd6':mode==='dying'?'#c3b4ef':'#ffb370'
+ const hair=grad(-47,56,'#a64a29','#653028','#381e2b')
+ const suit=modern?'#147597':n===2?'#2865b9':'#a54626'
+ const working=!jumping&&!atSurface()&&!falling&&mode==='play'
+ if(n>=4&&!pilot&&mode!=='dying'){
+   if(n===5){saw(-42,25,38);saw(42,25,38);saw(0,39,40)}else drill(0,32,31,44)
+   box(-41,-27,82,62,19,'#3d4c64',4)
+   oval(0,-15,35,35,grad(-50,65,'#a8ffff','#248cb6','#183555'),5)
+   at(0,-13,pilotRatio,0,()=>miner(n,0,dead,true))
+   line([-27,-27,-23,-34,-16,-39],4,'#ffffffba')
+   box(-44,6,88,29,9,grad(6,29,...gold),4)
+   for(let i=-2;i<=2;i++)line([i*11-4,27,i*11+3,15],5,ink)
+   for(let k of [-1,1])oval(k*36,12,7,7,n===5?'#78ffff':'#fff992',3)
    return
  }
- oval(-23,14,9,10,'#a8592a',3)
- if(active&&!n){
-   let angle=time*10
-   at(27,16,1,angle,()=>{
-     c.beginPath();c.arc(0,0,29,-2.9,-1.6);paint(null,3,'#fff4bb9e')
-     at(0,-4,1,0,()=>tool(0))
+ if(!pilot&&airTier())at(-27,10,.64+airTier()*.065,-.12,()=>tank(airTier()))
+ // Alternating kicks and thick soles keep the silhouette readable upside down.
+ for(let k of [-1,1]){
+   let kick=reach*(.37+.32*sin(t*15+k*pi/2))
+   at(k*10,19,1,-k*kick,()=>{
+     box(-7,-3,14,21,6,wild?skin:suit,3)
+     box(-10+k*3,12,21,12,6,wild?skin:'#532d32',3)
+     if(wild)line([k*7,17,k*7,20],2,'#ca6637')
+     else box(-10+k*3,20,21,5,2,modern?'#66f2ff':'#f1a143',2)
    })
- }else at(31,13,1,n<2?.65+swing*.94:0,()=>tool(n))
- oval(27,14,10,9,'#b35a27',3);line([22,10,29,10],3,'#f69e45')
+ }
+ box(-19,-6,38,33,10,wild?skin:suit,4)
+ if(wild){
+   poly([-19,-3,19,16,21,29,10,26,4,32,-4,26,-19,30],grad(0,30,'#ffe578','#f08a20'),3)
+   for(let [a,b] of [[-12,12],[-6,21],[10,21]])oval(a,b,3,2.5,'#6a3528')
+   poly([-10,6,-4,8,-9,15],'#fff4d0',1.5)
+ }else{
+   for(let k of [-1,1])line([k*14,0,k*8,18],5,modern?'#64efff':'#ffc54b')
+   box(-20,18,40,8,3,ink);box(-6,17,12,9,2,yellow,2)
+ }
+ let gripX=38*(1-reach),gripY=4-72*reach
+ for(let k of [-1,1]){
+   let a=k<0?-24*(1-reach)-10*reach:gripX+10*reach
+   let b=k<0?14-82*reach:gripY
+   let arm=[k*16,6,k*(24+9*reach),5-28*reach,a,b]
+   line(arm,15,ink);line(arm,9,wild?skin:suit)
+ }
+ // Shaggy mane, then a tied headband, hard hat and sealed pilot helmet.
+ if(n<2){
+   oval(-2,-16,33,30,hair,4)
+   poly([-31,-11,-37,-29,-29,-26,-31,-43,-19,-38,-9,-53,-4,-44,12,-52,12,-44,30,-42,26,-34,36,-29,27,-13],hair,3)
+   if(wild)at(-15,-42,1,-.42,()=>{
+     line([-9,0,9,0],9,ink);line([-9,0,9,0],5,'#fff3c6')
+     for(let k of [-1,1])for(let j of [-3,3])oval(k*10,j,4,4,'#fff3c6',1.5)
+   })
+ }else oval(0,-15,32,28,'#163451',4)
+ for(let k of [-1,1])oval(k*26,-10,6,8,modern?'#54d5e3':skin,3)
+ box(-25,-33,51,42,17,skin,3)
+ if(n<2){
+   poly([-26,-11,-27,-32,-12,-37,20,-35,28,-25,17,-26,20,-20,5,-26,-5,-20,-8,-26,-19,-22],hair,2)
+   poly([-25,-10,-15,-1,2,-4,18,-1,25,-9,24,6,16,5,12,14,6,11,0,17,-6,11,-17,13,-18,6,-25,7],hair,2.5)
+   if(n===1){
+     poly([-25,-28,-43,-34,-40,-25,-47,-19,-25,-20],'#e33538',3)
+     box(-30,-35,60,10,4,'#f33b33',3);line([-23,-32,12,-32],2,'#ff9472')
+   }
+ }else{
+   c.save();c.beginPath();c.rect(-36,-56,72,29);c.clip()
+   oval(0,-26,31,25,grad(-51,26,...(modern?['#fff','#c9efff','#6086ac']:gold)),4);c.restore()
+   box(-33,-32,66,10,5,modern?'#27dce2':yellow,3)
+   oval(0,-33,10,10,'#455774',3);oval(0,-33,7,7,'#fffbad');shine(-2,-35,.55)
+ }
+ if(modern)box(-25,-22,50,23,10,grad(-22,23,'#207596','#14233c'),2,'#8afaff')
+ for(let k of [-1,1]){
+   let a=k*11
+   // The diver faces upside down, while the pilot stays upright.
+   let tracking=(mode==='play'||mode==='pause')&&!jumping
+   let look=tracking?clamp(-steerAngle/(pi/4),-1,1)*(pilot?1:-1):0
+   let ex=a+(tracking?look*(modern?4:3):1)
+   let ey=tracking?-12+(pilot?1:-1)*(2.6-1.6*abs(look)):-11-3*reach
+   if(dead){line([a-4,-16,a+4,-7],3,ink);line([a+4,-16,a-4,-7],3,ink)}
+   else if(modern)oval(ex,ey,3.4,6,'#9bffff')
+   else{
+     oval(a,-12,7.6,9.5,white);oval(ex,ey,4,5.8,ink);oval(ex+1,ey-3,1.7,2,white)
+     line([a-5*k,-19,a+5*k,-22],3.5,ink)
+   }
+ }
+ if(!modern)oval(1,-5,6,4,'#f37c43',1.5,'#a44326')
+ if(mode==='dying'||jumping)oval(1,4,4,4+sin(t*21),ink)
+ else if(!modern){box(-6,1,15,6,3,ink);box(-4,1,10,3,1,white)}
+ if(pilot)return
+ if(mode!=='dying'){
+   let angle=n>=2?-pi*reach:reach===1?toolSpin:(1-reach)*.48
+   if(n<2&&working){
+     at(gripX,gripY,1.02,0,()=>{
+       c.beginPath();c.arc(0,0,29,-2.46,-.68);paint(null,3,'#ffdc8077')
+     })
+   }
+   at(gripX,gripY,1.02,angle,()=>{
+     if(n<2&&working){c.beginPath();c.arc(0,0,29,-2.9,-1.6);paint(null,3,'#fff4bb9e')}
+     tool(n)
+   })
+ }
+ for(let k of [-1,1]){
+   let a=k<0?-24*(1-reach)-10*reach:gripX+10*reach
+   let b=k<0?14-82*reach:gripY
+   if(mode==='dying'){a=k*(dead?23:10);b=dead?15:7}
+   oval(a,b,8,8,wild?skin:modern?'#44bacb':'#bf6227',3)
+   line([a-3,b-3,a+2,b-3],2,'#fff1af')
+ }
+}
+// Scale the digging footprint independently of camera zoom and pickup reach.
+const pilotRatio=.59
+const sizeFactor=n=>n===5?.52:n===4?.58:.85
+const actorScale=n=>.66*sizeFactor(n)/(n>=4?pilotRatio:1)
+function viewZoom(){
+ if(atSurface())return 1
+ let z=[1,1,1,1,.95,.92][tier()]
+ let progress=clamp(1-jumping/jumpLength,0,1)
+ return 1+(z-1)*progress*progress*(3-2*progress)
+}
+const viewWidth=()=>W/viewZoom(),margin=()=>(viewWidth()-W)/2
+const screenX=px=>W/2+(px-pan-W/2)*viewZoom()
+const screenY=py=>325+(py-cam)*viewZoom()
+const edgeOffset=n=>n===5?82:n===4?76:n>=2?107:99
+// Transform the leading edge through tool spin, inverted grip and steering.
+function cuttingPoint(n){
+ let dx=0,dy=0
+ if(n<2){
+   let points=n?pickEdge:stickEnds,cs=cos(toolSpin),sn=sin(toolSpin)
+   let forward=-Infinity
+   for(let i=0;i<points.length;i+=2){
+     let u=points[i],v=points[i+1],projection=-u*sn-v*cs
+     if(projection>forward){forward=projection;dx=(v*sn-u*cs)*1.02}
+   }
+   // Skip the backswing when the pick head or stick is clear of the dirt.
+   if(forward<(n?14:9))return null
+   dy=68+forward*1.02+(n?1:4)-edgeOffset(n)
+ }else if(n===5){
+   let pitch=pi/8,spin=falling?0:t*14
+   let tooth=spin+Math.round((pi/2-spin)/pitch)*pitch
+   dx=cos(tooth)*32*40/30
+   dy=39+sin(tooth)*32*40/30-edgeOffset(n)
+ }else if(n<4)dy=68+38*1.02-edgeOffset(n)
+ let scale=actorScale(n),cs=cos(steerAngle),sn=sin(steerAngle)
+ return {x:x+scale*(dx*cs-dy*sn),y:y+scale*(dx*sn+dy*cs)}
+}
+function soilContact(n){
+ if(mode!=='play'||jumping||falling)return null
+ let hit=cuttingPoint(n)
+ return hit&&hit.y>1&&!openAt(hit.x,hit.y)?hit:null
+}
+function drawDiver(n){
+ let rig=n>=4,stand=rig?1.26:1.54,size=actorScale(n)
+ let rest=rig?(n===5?113:105):76
+ let edge=edgeOffset(n)
+ if(atSurface()){at(x,-rest+sin(t*4)*1.6,stand,0,()=>miner(n));return}
+ if(jumping){
+   let u=1-jumping/jumpLength,wind=sin(pi*min(1,u/.15))
+   let v=clamp((u-.15)/.85,0,1),arc=4*v*(1-v)
+   let z=clamp((v-.12)/.67,0,1),turn=z*z*(3-2*z)
+   let s=stand+(size-stand)*v
+   oval(x,-9,65-40*arc,7-4*arc,'#321b3659')
+   at(x+29*arc,-rest+(rest-size*edge)*v-113*arc+10*wind,s,rig?-.27*sin(2*pi*v):pi*turn-.16*wind,()=>{
+     c.scale(1+.13*wind,1-.18*wind)
+     miner(n,rig?0:turn)
+   })
+   return
+ }
+ // Steering leans the feet while the tip stays on the collision point.
+ at(x,y,size,steerAngle,()=>at(0,-edge,1,rig?0:pi,()=>miner(n,rig?0:1)))
 }
 function surface(){
- box(0,-460,W,470,0,grad(-340,340,'#23afff','#87ebff','#fff9cf'))
+ box(0,-540,W,550,0,grad(-340,340,'#23afff','#87ebff','#fff9cf'))
  for(let [x,y,s] of [[30,-217,1],[345,-245,.84],[192,-278,.5]]){
  at(x,y,s,0,()=>{for(let i=0;i<5;i++)oval(i*23,-[0,14,24,8,0][i],27,22,'#fffcf0');box(-26,0,144,22,11,'#fffcf0')})}
  for(let i=0;i<10;i++){let x=i*55-30,h=83+rand(i)*95;poly([x-98,0,x,-h,x+100,0],'#68c6db');poly([x,-h,x+100,0,x+10,0],'#48acce');poly([x-23,41-h,x,-h,x+22,38-h,x+7,30-h,x,42-h,x-7,31-h],'#e0fcff')}
@@ -99,13 +241,13 @@ function surface(){
  line([65,-168,159,-118,159,-87],3,ink);box(151,-91,16,21,4,'#fff478',4)
  at(352,-18,1,0,()=>{for(let i=-2;i<=2;i++)at(i*12,-15-rand(i)*13,.65,i*.24,()=>gem(i===0?0:2));poly([-42,-23,42,-23,31,7,-31,7],'#55637c',4);box(-45,-28,90,10,4,'#98b2c3',3);for(let x of [-21,21])oval(x,10,10,10,'#687591',4)})
 }
-const names=['Wooden Stick','Pickaxe','Jackhammer','Power Drill','Drill Rover','Mega Saw'],layers=['Topsoil','Rocky Ridge','Gold Mine','Crystal Caverns'],threshold=[0,50,150,300],colors=[['#ae5431','#843821','#e38546'],['#686080','#4a405a','#948ca6'],['#9b5834','#633927','#ec9740'],['#473882','#322557','#8766cf']]
+const names=['Wooden Stick','Pickaxe','Jackhammer','Power Drill','Drill Rover','Mega Saw'],threshold=[0,50,150,300],colors=[['#ae5431','#843821','#e38546'],['#686080','#4a405a','#948ca6'],['#9b5834','#633927','#ec9740'],['#473882','#322557','#8766cf']]
 let data={money:0,best:0,lv:[0,0,0],mute:false}
 try{Object.assign(data,JSON.parse(localStorage.ddr1||'{}'))}catch{}
 function save(){try{localStorage.ddr1=JSON.stringify(data)}catch{}}
 let deathTime=0,seed=0,low=false,airPulse=0,gemPop=0
 const gemFlights=[],gemTarget={x:346,y:58},flightDuration=.44
-let mode='home',t=0,time=0,cam=0,x=216,y=0,oxygen=1,burst=0,diamonds=0,diamondCash=0,loot=0,items=[],trail=[],dust=[],labels=[],next=0,goal=216,held=false,key=0,stage=0,msg='',until=0,dev=false,ac,shake=0,oldBest=0
+let mode='home',t=0,time=0,cam=0,x=216,y=0,oxygen=1,burst=0,diamonds=0,diamondCash=0,loot=0,items=[],trail=[],dust=[],labels=[],next=0,goal=216,key=0,held=false,stage=0,msg='',until=0,dev=false,ac,shake=0,oldBest=0
 const tier=()=>floor(data.lv[0]/5),depth=()=>floor(y/35),income=()=>1+data.lv[2]*.3,cashSoFar=()=>floor(depth()*income())+loot,earn=()=>cashSoFar()+diamondCash,cost=i=>floor([8,12,15][i]*1.19**data.lv[i]),cap=i=>data.lv[i]>=[25,15,15][i]
 function tone(freq,length=.09,type='sine',vol=.055){if(!ac||data.mute)return;let o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=freq;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+length);o.start();o.stop(ac.currentTime+length)}
 function announce(s,d=1.4){msg=s;until=t+d}
@@ -113,8 +255,32 @@ function buy(i){if(cap(i))return;if(data.money<cost(i)){announce('$'+(cost(i)-da
  data.money-=cost(i);data.lv[i]++;save();tone(550);setTimeout(()=>tone(880),90)
  if(i===1)announce(airGear[airTier()]+'  '+capacity().toFixed(1)+'s')
  if(!i&&data.lv[0]%5===0){announce(names[tier()].toUpperCase()+'!',1.7);spray(216,-50,yellow,60);shake=6;setTimeout(()=>tone(1320,.5),220)}}
-function home(){gemFlights.length=0;pan=0;mode='home';cam=y=0;x=goal=216;trail=[];dust=[];labels=[];until=0;stage=0;held=false;key=0}
-function start(){home();mode='play';oldBest=data.best;lavaDeath=rockDeath=false;fallSpeed=0;falling=false;deathTime=0;low=false;airPulse=gemPop=0;seed=floor(Math.random()*100000);makeCaves();oxygen=1;next=120;items=[];nextLava=11;time=loot=diamonds=diamondCash=burst=cooldown=0;tone(360);announce('DRAG TO STEER',1.9)}
+function home(){steerAngle=toolSpin=jumping=0;gemFlights.length=0;pan=0;mode='home';cam=y=0;x=216;trail=[];dust=[];labels=[];until=0;stage=0;held=false;goal=x;key=0}
+const mineLives=5
+let dug=[],oldRows=new Map()
+function prepareMine(){
+ if(!data.mine){data.mine={seed:floor(Math.random()*100000),paths:[]};save()}
+ seed=data.mine.seed
+ dug=[];oldRows.clear()
+ // Index saved cuts by depth so retries only query nearby tunnel sections.
+ for(let path of data.mine.paths)for(let cut of path){
+   let row=floor(cut[1]/64)
+   if(!oldRows.has(row))oldRows.set(row,[])
+   oldRows.get(row).push(cut)
+ }
+ makeCaves()
+}
+function openAt(px,py){
+ if(caveAt(px,py))return true
+ for(let i=floor(py/64);i<=floor((py+62)/64);i++){
+   let row=oldRows.get(i)
+   if(row)for(let [cx,bottom,r,h] of row){
+     if(py<=bottom&&py>=bottom-2*h&&((px-cx)/r)**2+((py-bottom+h)/h)**2<=1)return true
+   }
+ }
+ return false
+}
+function start(){home();mode='play';oldBest=data.best;lavaDeath=rockDeath=false;fallSpeed=0;falling=false;deathTime=0;low=false;airPulse=gemPop=0;prepareMine();oxygen=1;next=120;items=[];nextLava=11;time=loot=diamonds=diamondCash=burst=cooldown=0;jumping=jumpLength;spawn();tone(360)}
 let lavaDeath=false,rockDeath=false,falling=false,fallSpeed=0,caves=[]
 const leftWall=-W,rightWall=2*W
 let boostRow=63,pan=0
@@ -178,7 +344,9 @@ function finish(lavaHit=false,rockHit=false){
  rockDeath=rockHit;falling=false
  lavaDeath=lavaHit
  mode=depth()>=500?'end':'dying'
- if(mode==='dying'){if(!lavaDeath&&!rockDeath)oxygen=0;burst=0;labels=[];key=0;goal=x}
+ if(mode==='dying')data.mine.paths.push(dug)
+ if(mode==='end'||data.mine.paths.length>=mineLives)data.mine=null
+ if(mode==='dying'){if(!lavaDeath&&!rockDeath)oxygen=0;burst=0;labels=[];goal=x;key=0}
  data.money+=earn();data.best=max(oldBest,depth());save();tone(depth()>=500?960:145,.55,'triangle',.14);until=0;held=false}
 function spray(a,b,col,n){for(let i=0;i<n&&dust.length<120;i++)dust.push({x:a,y:b,v:(Math.random()-.5)*360,w:-100-Math.random()*290,col,r:2+Math.random()*5,l:.35+Math.random()*.33})}
 // Only lightning pickups grant a speed boost.
@@ -240,39 +408,67 @@ function update(dt){
    return
  }
  if(mode!=='play')return
- let n=tier(),speed=48*(1+.105*data.lv[0]+.012*data.lv[0]**2),r=[19,21,23,26,30,46][n]
+ if(jumping>0){
+   let before=jumping
+   jumping=max(0,jumping-dt)
+   if(before>jumpLength*.85&&jumping<=jumpLength*.85)tone(660,.16,'triangle')
+   if(!jumping){
+     falling=openAt(x,y)
+     if(!falling){let hit=cuttingPoint(tier());if(hit)spray(hit.x,max(0,hit.y),'#ffbd55',18);shake=3;tone(115,.13,'triangle')}
+     else{falling=false;tone(710,.12)}
+     if(!data.best)announce('DRAG TO STEER',1.4)
+   }
+   return
+ }
+ let n=tier(),speed=48*(1+.105*data.lv[0]+.012*data.lv[0]**2),reach=[19,21,23,26,49,77][n],r=Math.round(reach*sizeFactor(n))
  time+=dt;cooldown=max(0,cooldown-dt);burst=max(0,burst-dt)
  // The same step limits touch and keyboard motion, including boosts and falls.
  let digSpeed=speed*(burst?1.45:1)/[1,1.12,1.24,1.36][stage]
- let cave=caveAt(x,y)
+ let cave=openAt(x,y)
  if(cave){
    if(!falling)fallSpeed=digSpeed
    fallSpeed=min(digSpeed+410,fallSpeed+1550*dt)
  }else fallSpeed=0
  let step=(cave?fallSpeed:digSpeed)*dt
+ let prevX=x
  if(key)goal=clamp(x+key*step,leftWall+r,rightWall-r)
  x=clamp(x+clamp(goal-x,-step,step),leftWall+r,rightWall-r)
+ // Canvas angles turn clockwise. A rightward cut tips the feet to the left.
+ let aim=-Math.atan2(x-prevX,step)
+ steerAngle+=(aim-steerAngle)*(1-Math.exp(-23*dt))
  y=min(17500,y+step)
- falling=!!caveAt(x,y)
+ falling=!!openAt(x,y)
+ if(!falling&&n<2)toolSpin=(toolSpin+dt*(n?15:19))%(2*pi)
  if(falling&&!cave){tone(710,.12);fallSpeed=digSpeed}
- pan=clamp(pan+clamp(x-W/2-pan,-step,step),leftWall,rightWall-W)
- if(cave&&!falling){shake=4;spray(x,y,colors[stage][2],14);tone(95,.13,'triangle')}
+ pan=clamp(pan+clamp(x-W/2-pan,-step,step),leftWall+margin(),rightWall-W-margin())
+ if(cave&&!falling){shake=4;let hit=soilContact(n);if(hit)spray(hit.x,hit.y,colors[stage][2],14);tone(95,.13,'triangle')}
  cam=y+min(time*75,72);spawn()
  oxygen-=dt/capacity()
- if(!falling&&(!trail.length||y-trail.at(-1).y>5||abs(x-trail.at(-1).x)>6))trail.push({x,y,r:r+Math.random()*3})
- while(trail.length&&trail[0].y<y-550)trail.shift()
- if(!falling&&!caveAt(x+(n<4?19:0),y-2)&&floor(time*13)!==floor((time-dt)*13)){spray(x+(n<4?19:0),y-2,colors[stage][2],3);if(floor(time*13)%3===0)tone(85+n*10,.06,'triangle',.07)}
- if(stage<3&&depth()>=threshold[stage+1]){stage++;announce(layers[stage].toUpperCase());tone(990,.25)}
+ if(!falling&&(!trail.length||y-trail.at(-1).y>5||abs(x-trail.at(-1).x)>6)){
+   trail.push({x,y,angle:steerAngle,r:r+Math.random()*3})
+   dug.push([Math.round(x),Math.round(y),r,n===5?31:25])
+ }
+ while(trail.length&&trail[0].y<y-550/viewZoom())trail.shift()
+ if(floor(time*13)!==floor((time-dt)*13)){
+   let hit=soilContact(n)
+   if(hit){spray(hit.x,hit.y,colors[stage][2],3);if(floor(time*13)%3===0)tone(85+n*10,.06,'triangle',.07)}
+ }
+ if(stage<3&&depth()>=threshold[stage+1]){stage++;tone(990,.25)}
  // y is the cutting edge. Use the tool's actual footprint, including the side saws.
  for(let p of items){
    if(p.k<8)continue
    let scale=p.k===8?.84:1+p.zone*.09
    let dx=p.x-x,dy=p.y-y
-   let touches=(cx,cy,radius)=>Math.hypot((dx-cx)/(36*scale+radius),(dy-cy)/(29*scale+radius))<=1
+   let touches=(cx,cy,radius)=>{
+     let scaleFactor=actorScale(n)/(n>=4?.68:.66)
+     cx*=scaleFactor;cy*=scaleFactor;radius*=scaleFactor
+     let ax=cx*cos(steerAngle)-cy*sin(steerAngle),ay=cx*sin(steerAngle)+cy*cos(steerAngle)
+     return Math.hypot((dx-ax)/(36*scale+radius),(dy-ay)/(29*scale+radius))<=1
+   }
    let contact=touches(0,-29,23)||touches(0,-51,22)
-   if(n===5)contact ||= touches(0,-19,23)||touches(-29,-29,21)||touches(29,-29,21)
-   else if(n===4)contact ||= touches(0,-6,8)||touches(0,-39,30)
-   else contact ||= touches(0,-11,10)||touches(21,-10,11)
+   if(n===5)contact ||= touches(0,-29,28)||touches(-29,-39,26)||touches(29,-39,26)
+   else if(n===4)contact ||= touches(0,-8,9)||touches(0,-30,21)||touches(0,-44,30)
+   else contact=touches(0,n>=2?-59:-54,21)||touches(0,n>=2?-83:-78,13)||touches(0,-12,n===1?18:13)||touches(0,-27,16)
    if(contact){
      if(p.k===8){
        p.cracked=true
@@ -285,8 +481,8 @@ function update(dt){
  }
  for(let p of items){
  if(p.hit||p.k>=8)continue
- let distance=Math.hypot(p.x-x,p.y-y+min(r,22))
- if(distance>r+(p.k<4||p.k===7?13:18))continue
+ let distance=Math.hypot(p.x-x,p.y-y+(n>=4?min(reach,47):min(reach,22)))
+ if(distance>reach+(p.k<4||p.k===7?13:18))continue
  p.hit=true;let k=p.k,s='',col=yellow
  if(k===4){oxygen=min(1,oxygen+1/capacity());s='+1s O2';col='#86ff50';tone(980)}
  else if(k===5){if(!cooldown){boost();s='BOOST!'}else{loot+=5;s='BONUS!'}}
@@ -294,12 +490,12 @@ function update(dt){
    let value=floor(24*income()*(stage+1));loot+=value;s='TREASURE!';tone(700,.16)
  }else{
    diamonds++
-   gemFlights.push({x:p.x-pan,y:325+p.y-cam,kind:k===7?1:k,end:t+flightDuration})
+   gemFlights.push({x:screenX(p.x),y:screenY(p.y),kind:k===7?1:k,end:t+flightDuration})
    diamondCash+=floor([3,6,2,4,0,0,0,9][k]*income()*(stage+1))
    col='#8ffaff';tone(820,.16)
  }
  spray(p.x,p.y,col,12);if(s)labels.push({x:p.x,y:p.y,s,col,end:t+.85})}
- items=items.filter(p=>!p.hit&&p.y>y-200)
+ items=items.filter(p=>!p.hit&&p.y>y-340/viewZoom())
  if(oxygen<=0||depth()>=500)finish()
  else if(oxygen<.22){
    if(!low){low=true;airPulse=0}
@@ -311,13 +507,14 @@ function update(dt){
  }else{low=false;airPulse=0}
 }
 function terrain(lo,hi){
+ let left=pan-margin(),width=viewWidth()
  for(let j=0;j<4;j++){let a=max(lo,threshold[j]*35),b=min(hi,(threshold[j+1]||550)*35);if(a>=b)continue
- let [f,d,h]=colors[j];box(pan-12,a,W+24,b-a+1,0,f)
- for(let i=floor(a/52);i<=b/52;i++){for(let k=floor(pan/47)-1;k<=floor(pan/47)+11;k++){let q=i*40+k,u=k*47+rand(q)*28-10,v=i*52+rand(q+8)*37
+ let [f,d,h]=colors[j];box(left-12,a,width+24,b-a+1,0,f)
+ for(let i=floor(a/52);i<=b/52;i++){for(let k=floor(left/47)-1;k<=floor((left+width)/47)+2;k++){let q=i*40+k,u=k*47+rand(q)*28-10,v=i*52+rand(q+8)*37
  if(v<16)continue
  at(u,v,.45+rand(q+7)*.85,rand(q)*3,()=>{poly([-14,1,-6,-8,7,-7,13,2,6,7,-9,6],d);line([-10,5,4,7],2,h);oval(18,13,3,2,d);oval(14,17,2,1,h)})}}
  }
- if(lo<60){for(let i=floor(pan/19)-2;i<floor(pan/19)+26;i++){let a=i*19,h=16+rand(i)*19;box(a,-6,24,h+10,9,'#612d27');box(a,-8,24,h,9,'#e18a42');box(a,-9,24,h*.58,8,'#459b26');box(a,-11,24,11+h*.16,6,'#93df21');line([a+4,-9,a+20,-9],4,'#d5ff49')}}
+ if(lo<60){for(let i=floor(left/19)-2;i<floor((left+width)/19)+3;i++){let a=i*19,h=16+rand(i)*19;box(a,-6,24,h+10,9,'#612d27');box(a,-8,24,h,9,'#e18a42');box(a,-9,24,h*.58,8,'#459b26');box(a,-11,24,11+h*.16,6,'#93df21');line([a+4,-9,a+20,-9],4,'#d5ff49')}}
 }
 function lava(p){
  let size=1+p.zone*.09
@@ -347,45 +544,55 @@ function item(k,cracked=false){if(k<4||k===7){at(0,0,.74,0,()=>{gem(k===7?1:k);s
  }}}
 const atSurface=()=>['home','settings','reset'].includes(mode)
 function world(){
- let n=tier(),base=325-cam
+ let n=tier(),base=325-cam,z=viewZoom(),width=W/z,left=pan-margin()
+ let top=cam-325/z,bottom=cam+(H-325)/z
+ c.save();c.translate(W/2,325);c.scale(z,z);c.translate(-W/2,-325)
  at(-pan,base,1,0,()=>{
- if(base>-10){
-  if(pan<0)at(-W,0,1,0,surface)
-  if(pan>0)at(W,0,1,0,surface)
+ if(top<10){
+  if(left<0)at(-W,0,1,0,surface)
+  if(left+width>W)at(W,0,1,0,surface)
   surface()
  }
- terrain(max(0,-base-10),H-base+20)
+ terrain(max(0,top-10),bottom+20)
  if(atSurface()){
- for(let [u,v,k] of [[48,88,0],[387,132,1],[56,169,2],[367,53,3],[13,235,8]])at(u,v,1.06,.22*sin(u),()=>item(k))
+ for(let [u,v,k] of [[34,92,0],[387,132,1],[56,169,2],[397,48,3],[13,235,8]])at(u,v,1.06,.22*sin(u),()=>item(k))
  }else{
- for(let col of ['#713022','#401f27','#301b29']){let d=col==='#713022'?9:col==='#401f27'?4:0;for(let p of trail){
-   // Anchor the lower rim just behind the blade, independent of tunnel width.
-   let height=n===5?31:25
-   oval(p.x,p.y-height-13,p.r+d,height+d,col)
+ // Clip the rounded ends of both saved and fresh tunnels to the soil.
+ c.save();c.beginPath();c.rect(left-12,0,width+24,17580);c.clip()
+ for(let col of ['#713022','#401f27','#301b29']){let d=col==='#713022'?9:col==='#401f27'?4:0;
+   for(let i=floor((top-20)/64);i<=floor((bottom+90)/64);i++){
+     let row=oldRows.get(i)
+     if(row)for(let [cx,bottom,r,h] of row){
+       if(abs(cx-pan-W/2)<width/2+r+10)oval(cx,bottom-h,r+d,h+d,col)
+     }
+   }
+   for(let p of trail){
+   // Orient each tunnel section along the direction it was cut.
+   let height=n===5?31:25,back=height+9
+   c.beginPath()
+   c.ellipse(p.x+sin(p.angle)*back,p.y-cos(p.angle)*back,p.r+d,height+d,p.angle,0,2*pi)
+   paint(col)
  }}
+ c.restore()
  // Draw cavities over the full tunnel footprint, including its rounded ends.
- for(let v of caves)if(v.top<y+600&&v.bottom>y-340&&abs(v.mid-pan-W/2)<W/2+v.half+10)caveArt(v)
- for(let p of items)if(p.k<8&&p.y-y<600&&abs(p.x-pan-W/2)<260)at(p.x,p.y,1,0,()=>item(p.k))
- for(let p of items)if(p.k>=8&&p.y-y<600&&abs(p.x-pan-W/2)<280)at(p.x,p.y,1,0,()=>{
+ for(let v of caves)if(v.top<bottom+10&&v.bottom>top-10&&abs(v.mid-pan-W/2)<width/2+v.half+10)caveArt(v)
+ for(let p of items)if(p.k<8&&p.y<bottom+70&&abs(p.x-pan-W/2)<width/2+70)at(p.x,p.y,1,0,()=>item(p.k))
+ for(let p of items)if(p.k>=8&&p.y<bottom+70&&abs(p.x-pan-W/2)<width/2+70)at(p.x,p.y,1,0,()=>{
    if(p.k===9)lava(p)
    else{
      item(8,p.cracked)
      if(!p.cracked&&p.y>y+65)txt('!',0,-42,19,'#ff8856',4)
    }
  })
- if(mode==='play'&&!falling&&!caveAt(x+(n<4?20:0),y-3)){
-   let tip=x+(n<4?20:0)
-   oval(tip,y-3,11+sin(t*27)*3,3,'#ffcc5566')
-   shine(tip,y+(n===5?6:1),.58+.15*sin(t*31))
+ // Draw contact over the cutting edge after the character.
+ if(oldBest&&abs(oldBest*35-y)<530/z){let v=oldBest*35;c.setLineDash([8,10]);line([left,v,left+width,v],3,yellow);c.setLineDash([]);txt('BEST '+oldBest+'m',left+12,v-15,15,yellow,3,'left')}
  }
- if(oldBest&&abs(oldBest*35-y)<530){let v=oldBest*35;c.setLineDash([8,10]);line([pan,v,pan+W,v],3,yellow);c.setLineDash([]);txt('BEST '+oldBest+'m',pan+12,v-15,15,yellow,3,'left')}
- }
- let scale=atSurface()?(n>=4?1.36:1.68):(n>=4?.7:.8)
+ // The launch starts in the same pose and scale as the upgrade screen.
  if(atSurface())oval(216,-10,74,9,'#42202066')
  if(!atSurface()&&burst)oval(x,y-31,57,61,'#ffdf3366',4,yellow)
  if(mode==='dying'&&rockDeath){
    let f=min(1,deathTime*1.7)
-   at(x,y-34,.85,-f*.6,()=>miner(0,false,true))
+   at(x,y-34,.85,-f*.6,()=>miner(n,0,true))
    for(let dir of [-1,1])at(x+dir*(18+f*51),y-19-65*sin(f*pi)+f*31,.83,dir*(.6+f*5),()=>{
      line([0,0,0,26],10,ink);line([0,0,0,26],6,'#be732c')
      if(n>=4)saw(0,0,17)
@@ -394,25 +601,31 @@ function world(){
    })
  }else if(mode==='dying'&&lavaDeath){
    let f=min(1,deathTime*3)
-   at(x,y-35+f*12,.85,-f*1.24,()=>miner(0,false,true))
+   at(x,y-35+f*12,.85,-f*1.24,()=>miner(n,0,true))
    for(let j=-2;j<=2;j++){
      let h=17+10*sin(t*18+j)
      at(x+j*11,y,1,0,()=>poly([-10,3,0,-h-15,10,3],grad(-h-15,h+18,'#fff783','#ff5417')))
    }
  }else if(mode==='dying'){
    let fall=clamp((deathTime-.82)*3,0,1)
-   at(x,y-30+fall*19+sin(t*18)*(1-fall)*3,.86,-fall*1.35,()=>miner(min(n,3),false,fall>0))
+   at(x,y-30+fall*19+sin(t*18)*(1-fall)*3,.86,-fall*1.35,()=>miner(n,0,fall>0))
    for(let i=0;i<4;i++){
      let age=deathTime-i*.16
      if(age>0&&age<.7)oval(x+9+sin(age*6)*8,y-31-age*73,4-age*4,4-age*4,'#a0faff55',1,white)
    }
- }else at(x,y-(atSurface()?(n>=4?87:70):(n>=4?46:31))+sin(t*(atSurface()?4:25))*2,scale,atSurface()?0:clamp((goal-x)/480,-.27,.27),()=>miner(n,mode==='play'&&!falling,mode==='end'))
- for(let p of dust)if(atSurface()||!caveAt(p.x,p.y))box(p.x,p.y,p.r,p.r,1,p.col)
+ }else drawDiver(n)
+ let hit=soilContact(n)
+ if(hit)at(hit.x,hit.y,1,steerAngle,()=>{
+   oval(0,0,6+sin(t*27),2,'#ffcc5566')
+   shine(0,0,.43+.12*sin(t*31))
+ })
+ for(let p of dust)if(atSurface()||!openAt(p.x,p.y))box(p.x,p.y,p.r,p.r,1,p.col)
  for(let p of labels){
    let py=p.y-68-(t+.85-p.end)*110
    txt(p.s,p.x,py,20,p.col)
  }
  })
+ c.restore()
 }
 function runHud(){
  const warning=low&&mode==='play'
@@ -443,6 +656,30 @@ function runHud(){
    })
  }
 }
+function mineHearts(){
+ let left=mineLives-(data.mine?.paths.length||0)
+ for(let i=0;i<mineLives;i++)at(216+(i-2)*31,87,1,0,()=>{
+   let full=i<left
+   c.beginPath();c.moveTo(0,11)
+   c.bezierCurveTo(-22,-4,-8,-17,0,-7)
+   c.bezierCurveTo(8,-17,22,-4,0,11)
+   c.closePath();paint(full?grad(-10,21,'#ff8784','#ff4054','#c32049'):'#496282',2.5,ink)
+   if(full)oval(-6,-5,2.6,1.8,'#fff2dd')
+ })
+}
+function gameTitle(){
+ at(216,376,1,-.035,()=>{
+   const title='DIG DIE REPEAT'
+   c.font='1000 41px "Arial Black",Arial,sans-serif'
+   c.textAlign='center';c.textBaseline='middle'
+   c.strokeStyle=ink;c.lineWidth=11
+   c.strokeText(title,0,6,294);c.strokeText(title,0,0,294)
+   c.fillStyle='#b94b13';c.fillText(title,0,4,294)
+   c.fillStyle=grad(-16,33,'#fffad4','#ffe343','#ff9d14')
+   c.fillText(title,0,0,294)
+   shine(-146,-16,.8);shine(147,12,.6)
+ })
+}
 function hud(){
  panel(15,17,46,44,12,blue)
  if(atSurface()){for(let i=0;i<8;i++)at(38,39,1,i*pi/4,()=>box(-3,-15,6,9,1,white));oval(38,39,11,11,white);oval(38,39,5,5,'#167dcb')}
@@ -450,9 +687,11 @@ function hud(){
  if(atSurface()){
  box(130,19,172,42,21,'#192138d9',3,ink);at(149,39,1.14,0,coin);txt('$'+data.money,229,41,23)
  txt('BEST',381,25,14,yellow,3);txt(data.best+'m',381,48,21)
+ if(mode==='home')mineHearts()
  let bob=sin(t*4)*3
- txt('TAP TO DIG',216,419+bob,42,ink,9);txt('TAP TO DIG',216,414+bob,42,grad(394+bob,43,'#fff99c','#ffdb24','#ff980b'),7)
- for(let i of [0,1])at(216,451+i*13+bob,1,0,()=>{line([-14,-5,0,2,14,-5],11,ink);line([-14,-5,0,2,14,-5],6,i?yellow:white)})
+ gameTitle()
+ txt('TAP TO DIG',216,435+bob,26,white,5)
+ for(let i of [0,1])at(216,462+i*13+bob,1,0,()=>{line([-14,-5,0,2,14,-5],11,ink);line([-14,-5,0,2,14,-5],6,i?yellow:white)})
  let n=tier(),p=data.lv[0]%5
  box(52,503,328,68,16,'#321e28e8',3,'#54282a')
  txt(n===5?'MAX EVOLUTION':'NEXT  '+names[n+1].toUpperCase(),199,524,17,white,3)
@@ -516,7 +755,7 @@ function overlay(){
  panel(70,478,292,58,14,green);txt(end?'UPGRADE':mode==='pause'?'RESUME':'BACK',216,509,25)
 }
 function render(){c.lineJoin=c.lineCap='round';c.fillStyle='#382033';c.fillRect(0,0,W,H);if(mode==='dying'){
- let zoom=1+1.15*min(1,deathTime*3),px=clamp(x-pan,W/(2*zoom),W-W/(2*zoom)),py=325+y-cam-30
+ let zoom=1+1.15*min(1,deathTime*3),px=clamp(screenX(x),W/(2*zoom),W-W/(2*zoom)),py=screenY(y-30)
  c.save();c.translate(W/2,py);c.scale(zoom,zoom);c.translate(-px,-py);world();c.restore()
  let vignette=c.createRadialGradient(W/2,py,65,W/2,py,325)
  vignette.addColorStop(0,'#20031b00');vignette.addColorStop(1,'#350518db');box(0,0,W,H,0,vignette)
@@ -526,12 +765,12 @@ function render(){c.lineJoin=c.lineCap='round';c.fillStyle='#382033';c.fillRect(
  if(dev)txt('DEMO   1-6 Tier    C Cash    R Reset    D Hide',216,757,13)}
 let buttons=[]
 function button(name,a,b,w,h,show,fn){let el=document.createElement('button');el.setAttribute('aria-label',name);el.style.cssText='left:'+a/W*100+'%;top:'+b/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%';el.onclick=()=>{el.blur();if(show())fn()};document.querySelector('main').append(el);buttons.push([el,show])}
-button('Settings or pause',8,8,60,64,()=>['home','play'].includes(mode),()=>{held=false;key=0;mode=mode==='play'?'pause':'settings'})
+button('Settings or pause',8,8,60,64,()=>['home','play'].includes(mode),()=>{stopSteering();mode=mode==='play'?'pause':'settings'})
 button('Start digging',0,75,W,425,()=>mode==='home',start)
 ;['Power','Oxygen','Income'].forEach((v,i)=>button(v,12+i*138,584,132,171,()=>mode==='home',()=>buy(i)))
 button('Toggle sound',85,284,262,54,()=>['settings','pause'].includes(mode),()=>{data.mute=!data.mute;save();tone(550)})
 function resetProgress(){
- data.money=data.best=0;data.lv=[0,0,0];dev=false;save();home();announce('PROGRESS RESET')
+ data.money=data.best=0;data.lv=[0,0,0];data.mine=null;oldRows.clear();dug=[];dev=false;save();home();announce('PROGRESS RESET')
 }
 button('Reset data',85,397,262,50,()=>mode==='settings',()=>mode='reset')
 button('Erase progress',70,478,292,66,()=>mode==='reset',resetProgress)
@@ -540,22 +779,34 @@ function back(){if(mode==='reset'){mode='settings';return}if(mode==='dying')retu
 button('Continue',70,478,292,66,()=>['end','settings','pause'].includes(mode),back)
 function audio(){try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()}catch{}}
 window.addEventListener('pointerdown',audio,true)
-let anchor,origin
-canvas.onpointerdown=e=>{if(mode!=='play')return;canvas.setPointerCapture(e.pointerId);held=true;anchor=e.clientX;origin=x}
-canvas.onpointermove=e=>{if(held)goal=clamp(origin+(e.clientX-anchor)*W/canvas.clientWidth*1.45,leftWall,rightWall)}
-canvas.onpointerup=canvas.onpointercancel=()=>{held=false;goal=x}
+let anchor,origin,dragId
+function stopSteering(){held=false;key=0;goal=x}
+canvas.onpointerdown=e=>{
+ if(mode!=='play'||held)return
+ dragId=e.pointerId;canvas.setPointerCapture(dragId);held=true
+ anchor=e.clientX;origin=goal=x;key=0
+}
+canvas.onpointermove=e=>{
+ if(held&&mode==='play'&&e.pointerId===dragId)
+   goal=clamp(origin+(e.clientX-anchor)*viewWidth()/canvas.clientWidth*1.45,leftWall,rightWall)
+}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+ if(held&&e.pointerId===dragId)stopSteering()
+}
 window.onkeydown=e=>{
  if(e.target.tagName==='BUTTON'&&['Enter',' '].includes(e.key))return
  audio();let k=e.key.toLowerCase()
- if(k==='arrowleft'||k==='arrowright'){key=k==='arrowleft'?-1:1;return}
+ if(k==='arrowleft'||k==='arrowright'){if(mode==='play')key=k==='arrowleft'?-1:1;return}
  if(e.repeat)return
  if(k==='d')dev=!dev
  if(dev&&mode==='home'){if(k==='c')data.money+=10000;if(/^[1-6]$/.test(k))data.lv[0]=(+k-1)*5;if(k==='r')mode='reset';save()}
- if(k==='escape'){if(mode==='play')mode='pause';else back()}
+ if(k==='escape'){if(mode==='play'){stopSteering();mode='pause'}else back()}
  if(k===' '||k==='enter'){e.preventDefault();if(mode==='home')start();else if(mode!=='play')back()}
 }
-window.onkeyup=()=>{key=0;goal=x}
-window.onblur=()=>{held=false;key=0;if(mode==='play')mode='pause'}
+window.onkeyup=e=>{
+ if(key&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){key=0;goal=x}
+}
+window.onblur=()=>{stopSteering();if(mode==='play')mode='pause'}
 document.onvisibilitychange=()=>{if(document.hidden)window.onblur()}
 let last=performance.now()
 function frame(now){let dt=clamp((now-last)/1000,0,.08);last=now;while(dt>0){let step=min(dt,1/60);update(step);dt-=step}render();for(let [el,show] of buttons)el.hidden=!show();requestAnimationFrame(frame)}
